@@ -49,14 +49,6 @@ func SSH(host, cmd string) (string, error) {
 	return out.String(), nil
 }
 
-func (m *Manager) Ls(host, dir string) ([]string, error) {
-	if host == "" || dir == "" {
-		return nil, nil
-	}
-	out, err := m.Run(host, "ls -1Ap -- "+Quote(dir))
-	return lines(out), err
-}
-
 func (m *Manager) size(host, p string) int64 {
 	q := Quote(p)
 	out, err := m.Run(host, "du -sb -- "+q+" 2>/dev/null || du -sk -- "+q+" | awk '{print $1*1024}'")

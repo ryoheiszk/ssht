@@ -40,7 +40,7 @@ func newFixture(t *testing.T) *fixture {
 	f.m = tunnel.New((&spawns{}).cmd("sleep"), time.Hour, func() {})
 	t.Cleanup(f.m.StopAll)
 	f.d, _ = fakeScp(t)
-	a := gui.New(f.st, f.m, f.d, f.login, func() []string { return []string{"d00", "p01"} })
+	a := gui.New(f.st, f.m, f.d, f.login, func() []string { return []string{"d00", "p01", "d00-old"} })
 	a.Quit = func() { f.quit++ }
 	f.app = a
 	f.tt = ui.NewTester(a.View, 420, 540)

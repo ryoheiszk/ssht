@@ -65,6 +65,15 @@ func TestGUIScp(t *testing.T) {
 	if v := f.value("リモートのパス"); v != "~/Docs/" {
 		t.Fatalf("Tab で一番上にならない: %q", v)
 	}
+	tt.Type("a")
+	tt.Frame()
+	if v := f.value("リモートのパス"); v != "~/Docs/a" || !tt.HasText("a.txt") {
+		t.Fatalf("確定の後にカーソルが末尾に無い: %q", v)
+	}
+	f.retype("リモートのパス", "~/.")
+	if !tt.HasText(".bashrc") || tt.HasText("Docs/") {
+		t.Fatalf(". を打っても隠しファイルが出ない: %q", tt.Texts())
+	}
 	f.retype("リモートのパス", "~/d")
 	f.press(ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyUp, ui.KeyTab)
 	if v := f.value("リモートのパス"); v != "~/Docs/" {

@@ -60,7 +60,7 @@ func (a *App) tunnelView() {
 		})
 		ui.Divider()
 		ui.Row().Style(row).Children(func() {
-			ui.Autocomplete(a.host, a.known).Placeholder("ホスト").OnSubmit(a.add).Label("ホスト").Style(grow)
+			a.hostField()
 			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.add).Label("ポート").Style(port)
 			ui.PrimaryButton("追加").OnClick(a.add)
 		})
@@ -83,6 +83,10 @@ func (a *App) row(t store.Tunnel) {
 		ui.Column().Style(grow).Children(func() {
 			ui.Text(name)
 			ui.Text(func() string { return a.status(t) }).Style(muted)
+		})
+		ui.Show(func() bool { return a.status(t) == "接続中" }, func() {
+			url := fmt.Sprintf("http://localhost:%d", t.Port)
+			ui.Link("↗", url).Label(name + " をブラウザーで開く").Tooltip(url)
 		})
 		ui.Switch(on, "").Label(name + " の接続")
 		ui.Button("削除").Label(name + " を削除").OnClick(func() { a.remove(t.Host, t.Port) })

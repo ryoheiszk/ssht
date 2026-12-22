@@ -14,6 +14,7 @@ import (
 
 type copier struct {
 	m      *scp.Manager
+	tree   *scp.Tree
 	host   *ui.Signal[string]
 	up     *ui.Signal[bool]
 	remote *path
@@ -21,14 +22,18 @@ type copier struct {
 }
 
 func (a *App) copier(m *scp.Manager) *copier {
-	c := &copier{m: m, host: ui.NewSignal(""), up: ui.NewSignal(false)}
-	c.remote = a.path("~/", c.up.Get, func(dir string) func() ([]string, error) {
+	tree := scp.NewTree(func(host, cmd string) (string, error) { return m.Run(host, cmd) })
+	c := &copier{m: m, tree: tree, host: ui.NewSignal(""), up: ui.NewSignal(false)}
+	c.remote = a.path("~/", c.up.Get, func(dir string, hidden bool) func() ([]string, error) {
 		host := c.host.Peek()
-		return func() ([]string, error) { return m.Ls(host, dir) }
+		return func() ([]string, error) { return tree.List(host, dir, hidden) }
+	}, func(dir string) func() bool {
+		host := c.host.Peek()
+		return func() bool { return tree.Deep(host, dir) }
 	})
-	c.local = a.path(scp.Downloads(), func() bool { return !c.up.Get() }, func(dir string) func() ([]string, error) {
+	c.local = a.path(scp.Downloads(), func() bool { return !c.up.Get() }, func(dir string, _ bool) func() ([]string, error) {
 		return func() ([]string, error) { return scp.Local(dir) }
-	})
+	}, nil)
 	return c
 }
 

@@ -34,6 +34,13 @@ func TestScpHelper(t *testing.T) {
 	os.Exit(0)
 }
 
+var tree = map[string]string{
+	scp.Find("~/", 3):      "./Docs/\n./Docs/deep/\n./Docs/deep/x/\n./data.csv\n./notes.txt\n./ok\n./Docs/a.txt\n",
+	scp.Find("~/Docs/", 0): "./deep/\n./deep/x/\n./deep/x/y/\n./a.txt\n./deep/x/y/z.txt\n",
+	"ls -1Ap -- ~/'big/'":  ".git/\na\nb/\n",
+	"ls -1Ap -- ~/''":      ".bashrc\n.config/\nDocs/\ndata.csv\nnotes.txt\nok\n",
+}
+
 type remote struct {
 	mu   sync.Mutex
 	cmds []string
@@ -43,9 +50,12 @@ func (r *remote) run(host, cmd string) (string, error) {
 	r.mu.Lock()
 	r.cmds = append(r.cmds, cmd)
 	r.mu.Unlock()
+	if out, ok := tree[cmd]; ok {
+		return out, nil
+	}
 	switch {
-	case strings.HasPrefix(cmd, "ls"):
-		return map[string]string{"~/''": "Docs/\ndata.csv\nnotes.txt\nok\n", "~/'Docs/'": "a.txt\n"}[strings.TrimPrefix(cmd, "ls -1Ap -- ")], nil
+	case strings.Contains(cmd, "big") && strings.Contains(cmd, "find"):
+		return strings.Repeat("./f\n", 20000), nil
 	case strings.HasPrefix(cmd, "du"):
 		return "2048\tx\n", nil
 	case strings.Contains(cmd, "garbage"):
@@ -103,6 +113,13 @@ func TestMatch(t *testing.T) {
 	}
 	if got := scp.Match("~/D", names, true); !reflect.DeepEqual(got, []string{"~/Docs/"}) {
 		t.Errorf("フォルダーだけ: %q", got)
+	}
+	dots := []string{".bashrc", ".config/", "Docs/"}
+	if got := scp.Match("~/", dots, false); !reflect.DeepEqual(got, []string{"~/Docs/"}) {
+		t.Errorf("隠しファイルを出した: %q", got)
+	}
+	if got := scp.Match("~/.c", dots, false); !reflect.DeepEqual(got, []string{"~/.config/"}) {
+		t.Errorf(". を打っても隠しファイルが出ない: %q", got)
 	}
 	if got := scp.Match("~/data.csv", names, false); len(got) != 0 {
 		t.Errorf("入力と同じものを出した: %q", got)

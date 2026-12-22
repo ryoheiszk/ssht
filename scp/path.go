@@ -20,13 +20,19 @@ func Folder(name string) bool {
 func Match(text string, names []string, folders bool) []string {
 	dir, rest := Split(text)
 	rest = strings.ToLower(rest)
+	dots := Hidden(text)
 	var out []string
 	for _, n := range names {
-		if strings.HasPrefix(strings.ToLower(n), rest) && dir+n != text && (!folders || Folder(n)) {
+		if strings.HasPrefix(strings.ToLower(n), rest) && dir+n != text && (!folders || Folder(n)) && (dots || !strings.HasPrefix(n, ".")) {
 			out = append(out, dir+n)
 		}
 	}
 	return out
+}
+
+func Hidden(text string) bool {
+	_, rest := Split(text)
+	return strings.HasPrefix(rest, ".")
 }
 
 func Local(dir string) ([]string, error) {

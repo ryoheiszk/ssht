@@ -73,6 +73,7 @@ func (a *App) Resume() {
 func (a *App) Refresh() {
 	a.known.Set(a.hosts())
 	a.auto.Set(a.login.Enabled())
+	a.scp.tree.Reset()
 	a.Tick()
 }
 

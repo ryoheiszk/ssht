@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"math"
 	"slices"
 
 	"github.com/egoist/mygo/ui"
@@ -19,15 +20,18 @@ type path struct {
 	sel     *ui.Signal[int]
 	focus   *ui.Signal[bool]
 	err     *ui.Signal[string]
-	list    func(dir string) func() ([]string, error)
+	in      *ui.TextInputElement
+	list    func(dir string, hidden bool) func() ([]string, error)
+	deep    func(dir string) func() bool
 	folders func() bool
 	dir     string
+	hidden  bool
 	gen     int
 }
 
-func (a *App) path(init string, folders func() bool, list func(string) func() ([]string, error)) *path {
+func (a *App) path(init string, folders func() bool, list func(string, bool) func() ([]string, error), deep func(string) func() bool) *path {
 	return &path{
-		a: a, list: list, folders: folders, dir: "\x00",
+		a: a, list: list, deep: deep, folders: folders, dir: "\x00",
 		text:  ui.NewSignal(init),
 		names: ui.NewSignalFunc[[]string](nil, nil),
 		sel:   ui.NewSignal(-1),
@@ -39,11 +43,15 @@ func (a *App) path(init string, folders func() bool, list func(string) func() ([
 func (p *path) reload() {
 	p.gen++
 	gen := p.gen
-	dir, _ := scp.Split(p.text.Peek())
-	p.dir = dir
-	p.set(nil, "")
+	text := p.text.Peek()
+	dir, _ := scp.Split(text)
+	hidden := scp.Hidden(text)
+	if dir != p.dir || hidden != p.hidden {
+		p.set(nil, "")
+	}
+	p.dir, p.hidden = dir, hidden
 	var names []string
-	work := p.list(dir)
+	work := p.list(dir, hidden)
 	p.a.Async(func() (err error) {
 		names, err = work()
 		return err
@@ -56,6 +64,21 @@ func (p *path) reload() {
 			msg = err.Error()
 		}
 		p.set(names, msg)
+		if err == nil && p.deep != nil {
+			p.dig(gen, p.deep(dir))
+		}
+	})
+}
+
+func (p *path) dig(gen int, work func() bool) {
+	more := false
+	p.a.Async(func() error {
+		more = work()
+		return nil
+	}, func(error) {
+		if more && gen == p.gen {
+			p.reload()
+		}
 	})
 }
 
@@ -79,7 +102,7 @@ func (p *path) key(k ui.TextKey) bool {
 	case k.Key == ui.KeyUp:
 		p.sel.Set(max(i-1, -1))
 	case k.Key == ui.KeyTab && k.Mods == 0 && len(s) > 0:
-		k.SetText(s[min(max(i, 0), len(s)-1)])
+		p.in.ReplaceText(0, math.MaxInt, s[min(max(i, 0), len(s)-1)])
 	default:
 		return false
 	}
@@ -89,11 +112,12 @@ func (p *path) key(k ui.TextKey) bool {
 func (p *path) View(label string, submit func()) {
 	ui.Watch(p.text.Get, func(v, _ string) {
 		p.sel.Set(-1)
-		if dir, _ := scp.Split(v); dir != p.dir {
+		if dir, _ := scp.Split(v); dir != p.dir || scp.Hidden(v) != p.hidden {
 			p.reload()
 		}
 	})
-	ui.TextInput(p.text).Placeholder(label).OnSubmit(submit).OnTextKey(p.key).Label(label).OnFocus(func(on bool) {
+	p.in = ui.TextInput(p.text).Placeholder(label).OnSubmit(submit).OnTextKey(p.key)
+	p.in.Label(label).OnFocus(func(on bool) {
 		p.focus.Set(on)
 		if on {
 			p.reload()
