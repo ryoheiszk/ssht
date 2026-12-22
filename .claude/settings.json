@@ -1,0 +1,85 @@
+{
+  "autoMemoryEnabled": false,
+  "hooks": {
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_hook.py\"; fi; done; echo 'Python が見つかりません。python3・python・py のいずれかで起動できるようにしてください' >&2; exit 2",
+            "type": "command"
+          }
+        ],
+        "matcher": "Read|Edit|Write|MultiEdit|NotebookEdit|Bash"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_hook.py\"; fi; done; echo 'Python が見つかりません。python3・python・py のいずれかで起動できるようにしてください' >&2; exit 2",
+            "type": "command"
+          }
+        ],
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_hook.py\"; fi; done; echo 'Python が見つかりません。python3・python・py のいずれかで起動できるようにしてください' >&2; exit 2",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_opener.py\"; fi; done; echo 'Python が見つかりません。python3・python・py のいずれかで起動できるようにしてください' >&2; exit 2",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_hook.py\"; fi; done; exit 1",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_reflect.py\"; fi; done; echo 'Python が見つかりません。python3・python・py のいずれかで起動できるようにしてください' >&2; exit 1",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_hook.py\"; fi; done; exit 1",
+            "type": "command"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_reflect.py\"; fi; done; echo 'Python が見つかりません。python3・python・py のいずれかで起動できるようにしてください' >&2; exit 1",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "statusLine": {
+    "command": "for p in python3 python py; do if $p -c '' 2>/dev/null; then exec $p \"$CLAUDE_PROJECT_DIR/.claude/scripts/h4h_status.py\"; fi; done",
+    "type": "command"
+  }
+}

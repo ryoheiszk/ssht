@@ -1,0 +1,44 @@
+# ssht
+
+SSH のローカルポート転送（`ssh -N -L p:127.0.0.1:p host`）を、トレイから開く小さな画面で貼る常駐アプリ。ホストは `~/.ssh/config` から選ぶ。[MyGo](https://github.com/egoist/mygo) のネイティブ UI で作っている。
+
+## 前提
+- Windows 10 以降（OpenSSH クライアント）。Mac 版はコードのみ対応で、リリースはまだ
+- 鍵か ssh-agent でパスワードなしに接続できること
+- 初めてのホストは、一度手で `ssh <host>` して host key を登録しておく
+
+## ダウンロード
+- [Releases](https://github.com/ryoheiszk/ssht/releases) の `ssht-<版>-windows-amd64.zip` を展開して `ssht.exe` を起動する
+- 署名していないため、初回は SmartScreen が「Windows によって PC が保護されました」と出す。「詳細情報」→「実行」で起動できる
+- zip と一緒に置いた `SHA256SUMS.txt` で改ざんを確かめられる: `Get-FileHash ssht-*.zip`
+
+## ビルド
+```powershell
+./build.ps1
+```
+`dist/ssht.exe` ができる。Go は go.mod の版（1.27.3 以上）が自動で入る。
+
+## 使い方
+- トレイのアイコンをクリックすると画面が開く。ほかをクリックするか Esc で隠れる。右クリックで「開く」「終了」
+- 追加: ホスト（入力すると ssh config から候補が出る）とポートを入れて「追加」。すぐ貼る
+- スイッチで ON/OFF。ON の間は切れても 5 秒ごとに再接続。状態は「停止」「接続待ち」「接続中」
+- 同じポートは 1 ホストだけ ON。別のホストで ON にすると前のは OFF になる
+- アイコンは緑が接続中あり、灰色がなし
+- ログイン時に起動: スタートアップフォルダにショートカットを置く（Mac は LaunchAgent）
+- 設定: `%APPDATA%\ssht\tunnels.json`。ON だったトンネルは次の起動で貼り直す
+- 2 回起動すると、動いている方の画面が開く
+
+## つながらないとき
+- 「接続待ち」のままなら、手で `ssh -N -L 8766:127.0.0.1:8766 <host>` を打って原因を見る（host key 未登録・鍵・ポート使用中など）
+
+## テスト
+```powershell
+go test ./tests
+```
+
+## アイコン
+[Lucide](https://lucide.dev) の cable（ISC License）。
+
+---
+
+本プロジェクトは H4H（Harness for Harness）で開発しており、仕様の一部は H4H に依存しています。詳しくは [.claude/rules/h4h_readme.md](.claude/rules/h4h_readme.md) を参照してください。

@@ -1,0 +1,135 @@
+[
+  {
+    "version": "v0.1.0",
+    "bases": ["full"],
+    "summary": "scripts/h4h/ の階層をやめ、.claude 内のファイル名を小文字にそろえた",
+    "detail": "scripts は .claude/scripts/h4h_*.py に平置き（例: h4h_spec.py・h4h_hook.py）。H4H.json は h4h.json、FEEDBACK.md は h4h_feedback.md、rules/h4h_README.md は rules/h4h_readme.md。README.md の定型文のリンク先も h4h_readme.md に変わる",
+    "action": "settings.json の hooks から .claude/scripts/h4h/ を指す項目を消し、その後に .claude/scripts/h4h/ を消す。.claude/H4H.json が残っていれば exclude・lines を .claude/h4h.json へ移して消す。.claude/FEEDBACK.md は .claude/h4h_feedback.md へ git mv する。.claude/rules/h4h_README.md を消す。README.md の定型文を lint の案内どおりに直す。最後にセッションを再起動する"
+  },
+  {
+    "version": "v0.4.0",
+    "bases": ["full"],
+    "summary": "ハーネスの管理物を .claude/ に h4h_ を付けて寄せ、palette/ をやめた",
+    "detail": "SPECS.sqlite3 は .claude/h4h_specs.sqlite3、TODO.md は .claude/h4h_todo.md、palette/HANDOFF.md は .claude/h4h_handoff.md、.claude/versions.json は .claude/h4h_versions.json。設定 .claude/h4h.json は変わらない。.claude/ 以下の h4h_ は自動で除外され、exclude の既定は空になった。palette/ は特別扱いをやめ、普通のフォルダとして SPEC の検査対象に戻る。システムは src/ に限らず置いてよい。台帳は書くときだけ作る",
+    "action": "最初に git mv SPECS.sqlite3 .claude/h4h_specs.sqlite3 を実行する。移すまで hook が出す手編集・lint・stamp の案内は台帳が見えないためなので従わない。次に、あれば TODO.md を .claude/h4h_todo.md へ、palette/HANDOFF.md を .claude/h4h_handoff.md へ git mv する。.claude/versions.json を消す。.claude/h4h.json の exclude から旧既定の palette/・TODO.md・.claude/h4h_feedback.md を消す。その後 python .claude/scripts/h4h_spec.py lint を走らせ、palette/ に違反が出たら exclude に palette/ を残すか中身を直す。最後にセッションを再起動する"
+  },
+  {
+    "version": "v0.4.0",
+    "bases": ["lite"],
+    "summary": "後方互換の対策のファイルを .claude/h4h_versions.json に改めた",
+    "detail": ".claude/versions.json は .claude/h4h_versions.json になった",
+    "action": ".claude/versions.json を消す"
+  },
+  {
+    "version": "v0.4.0",
+    "bases": ["full", "lite"],
+    "summary": "/h4h_feedback は .claude/h4h_feedback.md でなく backlog（.claude/h4h_backlog.sqlite3）に入れるようになった",
+    "detail": "/h4h_feedback はユーザーに確認せず改善案を backlog に入れ、/h4h_ticketify がチケットにして grill につなぐ。他のハーネスへの送信は h4h_backlog.py send。配布物の h4h_* は直接直さず、h4h_ の付かないファイルに置くか H4H に送る",
+    "action": "Lite でも Python（python3・python・py のいずれか）が要るようになった。無ければ入れるようユーザーに伝える。.claude/h4h_feedback.md があれば、記録を 1 件ずつ python3 .claude/scripts/h4h_backlog.py add -- '<1 件の本文>' で backlog に入れ、ファイルを消す。本文に ' があれば '\\'' に置き換える。python3 が無ければ python か py"
+  },
+  {
+    "version": "v0.5.0",
+    "bases": ["full", "lite"],
+    "summary": "/h4h_drop を足し、issue の送信を drop に移した。Lite にも自己改良の hook が入った",
+    "detail": "/h4h_drop が backlog を整頓して半分以上を外し、親に流すべきものを send <issue> で流す。すかさず /h4h_ticketify がチケットにしてアーカイブする。send は本文でなく issue の番号を取る。lint はアーカイブしていない issue を出す。Lite にも応答の最後に「ハーネス自己改良:」の行を求める hook が入った",
+    "action": "python3 .claude/scripts/h4h_backlog.py tickets --all に出る issue（括弧内の番号）は旧 /h4h_ticketify でチケット済みなので、h4h_backlog.py archive <issue>... でアーカイブする。plan だけあってチケットの無い issue はアーカイブしない。その後 h4h_backlog.py lint に出た issue は /h4h_drop と /h4h_ticketify で片付ける。python3 が無ければ python か py。最後にセッションを再起動する"
+  },
+  {
+    "version": "v0.7.0",
+    "bases": ["full"],
+    "summary": "台帳の列を後から足す処理をやめた",
+    "detail": "h4h_spec.py は .claude/h4h_specs.sqlite3 の specs に approved_by・executor の列がある前提で動く。列の無い古い台帳ではエラーになる",
+    "action": "sqlite3 .claude/h4h_specs.sqlite3 'PRAGMA table_info(specs)' で列を確かめる。sqlite3 が無ければ python3 -c \"import sqlite3\" で同じ SQL を実行する。approved_by が無ければ ALTER TABLE specs ADD COLUMN approved_by TEXT NOT NULL DEFAULT 'user' CHECK (approved_by IN ('user', 'looper')) を、executor が無ければ ALTER TABLE specs ADD COLUMN executor TEXT CHECK (executor IN ('algo', 'algo-and-llm', 'llm')) を実行する。台帳は Bash で書き換えない決まりだが、この対策だけは例外。両方あれば何もしない"
+  },
+  {
+    "version": "v0.7.0",
+    "bases": ["full", "lite"],
+    "summary": "backlog の列を後から足す処理をやめた",
+    "detail": "h4h_backlog.py は .claude/h4h_backlog.sqlite3 の issues に dropped_reason の列がある前提で動く。列の無い古い backlog では list・drop がエラーになる",
+    "action": ".claude/h4h_backlog.sqlite3 があれば、sqlite3 .claude/h4h_backlog.sqlite3 'PRAGMA table_info(issues)' で列を確かめる。sqlite3 が無ければ python3 -c \"import sqlite3\" で同じ SQL を実行する。dropped_reason が無ければ ALTER TABLE issues ADD COLUMN dropped_reason TEXT を実行する。あれば何もしない"
+  },
+  {
+    "version": "v0.8.0",
+    "bases": ["full"],
+    "summary": "スキルを改名した（/h4h_feedback → /h4h_reflect、/h4h_drop → /h4h_triage）。親への送信は /h4h_ticketify に移り、hook の許可制になった。harness_code は harness_id になった",
+    "detail": "/h4h_reflect が backlog に入れ、/h4h_triage が外す・残すを仕分け、/h4h_ticketify がチケットにして親へ送る。h4h issue と h4h_backlog.py send は、実行のたびに hook がユーザーに許可を聞く。自己改良の hook は h4h_reflect.py、起動時の表示は h4h_opener.py、送信の許可は h4h_send.py。.claude/h4h.json のキーと backlog の issues の列は harness_id。受け口（h4h serve）は harness_id だけ受ける",
+    "action": ".claude/settings.json の hooks から h4h_feedback.py を呼ぶ項目を消し、その後に .claude/scripts/h4h_feedback.py・.claude/skills/h4h_feedback・.claude/skills/h4h_drop を消す。git show HEAD:.claude/h4h.json に harness_code があれば、その値を .claude/h4h.json に harness_id として書く。.claude/h4h_backlog.sqlite3 があれば、sqlite3 .claude/h4h_backlog.sqlite3 'PRAGMA table_info(issues)' で列を確かめ、harness_code があれば ALTER TABLE issues RENAME COLUMN harness_code TO harness_id を実行する。sqlite3 が無ければ python3 -c \"import sqlite3\" で同じ SQL を実行する。最後にセッションを再起動する"
+  },
+  {
+    "version": "v0.8.0",
+    "bases": ["lite"],
+    "summary": "Lite を作り直した。/h4h_draw・/h4h_review・/h4h_reflect が入り、backlog・/h4h_feedback・/h4h_drop・/h4h_ticketify は無くなった。harness_code は harness_id になった",
+    "detail": "Lite の改良は /h4h_reflect 一本。明らかな改善だけを、承認を得てその場で直す。親への改善提案も /h4h_reflect から h4h issue で送り、実行のたびに hook がユーザーに許可を聞く。自己改良の hook は h4h_reflect.py、起動時の表示は h4h_opener.py、送信の許可は h4h_send.py",
+    "action": ".claude/settings.json の hooks から h4h_feedback.py を呼ぶ項目を消し、その後に .claude/scripts/h4h_feedback.py・.claude/skills/h4h_feedback・.claude/skills/h4h_drop・.claude/skills/h4h_ticketify を消す。git show HEAD:.claude/h4h.json に harness_code があれば、その値を .claude/h4h.json に harness_id として書く。.claude/h4h_backlog.sqlite3 があれば、python3 .claude/scripts/h4h_backlog.py list で残りの issue をユーザーに示し、直すか・親へ送るか・捨てるかを聞いて片付ける。python3 が無ければ python か py。親へ送るときは /h4h_reflect の「親への改善提案」に従い、relay の MCP で送る。片付けたら .claude/h4h_backlog.sqlite3 と .claude/scripts/h4h_backlog.py を消す。最後にセッションを再起動する"
+  },
+  {
+    "version": "v0.8.0",
+    "bases": ["full", "lite"],
+    "summary": "ベースハーネスが必須になった。スキルキットだけ（ベースハーネス無し）では入らない",
+    "detail": "h4h install は --base full か --base lite を毎回渡す。最小は lite",
+    "action": "これまでスキルキットだけで入れていたなら、今回選んだベースハーネスのファイルが新しく入っている。hooks を効かせるため、セッションを再起動するようユーザーに伝える。それ以外は何もしない"
+  },
+  {
+    "version": "v0.8.0",
+    "bases": ["full"],
+    "summary": ".claude/h4h_todo.md をやめ、backlog に一本化した。/h4h_draw・/h4h_review・/h4h_harnessify は、次のチケットで grill する物を backlog に入れる",
+    "detail": "書いておいて次のチケットで grill する流れが backlog と重なっていた",
+    "action": ".claude/h4h_todo.md があれば、ユーザーと中身を見て、済んだ項目を捨て、残りを python3 .claude/scripts/h4h_backlog.py add -- '<1 項目の本文>' で 1 項目ずつ issue に入れる。本文の ' は '\\'' に置き換える。入れ終えたら git rm .claude/h4h_todo.md で消す。CLAUDE.md や自前の rules に h4h_todo.md への言及があれば backlog に直す"
+  },
+  {
+    "version": "v0.11.0",
+    "bases": ["full"],
+    "summary": "引き継ぎを .claude/h4h_tmp/handoff.md に移し、コミットしない物にした。.claude/ 以下の h4h_ で始まる物は、.claude/h4h_tmp/ を除いて全て編集を止める",
+    "detail": "relay の使い方は v0.11.4 でさらに変わった。relay については v0.11.4 の項目に従う。引き継ぎを書いても作業ツリーが汚れず、install が止まらない。.claude/h4h_tmp/ は Claude が自由に書ける置き場で、中の .gitignore（中身は *）でコミットから外す",
+    "action": ".claude/h4h_handoff.md があれば、まだ要る中身かをユーザーに確かめる。要るなら中身を .claude/h4h_tmp/handoff.md に Write で写し、.claude/h4h_tmp/.gitignore（中身は *）を作る。その後に git rm .claude/h4h_handoff.md で消す（git 管理外なら rm）。CLAUDE.md や自前の rules に h4h_handoff.md への言及があれば .claude/h4h_tmp/handoff.md に直す。.claude/ の下に自前で h4h_ で始まる名前のファイル・ディレクトリを作っていたら、以後 Edit・Write できないので、h4h_ の付かない名前に変える"
+  },
+  {
+    "version": "v0.11.0",
+    "bases": ["full", "lite"],
+    "summary": "他のハーネスへの送信を relay の MCP に変えた。h4h issue・h4h serve・h4h_backlog.py send・送信を聞く hook をやめた",
+    "detail": "送信は relay の MCP の send（kind は script、name は h4h_issue）。受信は h4h relay serve poller。使い方は h4h relay と README の relay 節",
+    "action": "この項目は、他の対策を全て当てた後、最後に当てる。順に: 1. h4h serve を常駐させていたら止める 2. .claude/h4h.json に parent_base_url があれば消す。CLAUDE.md や自前の rules に h4h issue・parent_base_url への言及があれば relay の MCP に直す 3. .claude/settings.json の hooks から h4h_send.py を呼ぶ項目を消す 4. この応答の最後の Bash として .claude/scripts/h4h_send.py を消す。消した後は、再起動するまで Bash が hook で止まることがある。コミットなど、まだ要る Bash があれば、消すのと同じ 1 つのコマンドにつなげる 5. セッションを再起動するようユーザーに伝える"
+  },
+  {
+    "version": "v0.11.4",
+    "bases": ["full", "lite"],
+    "summary": "relay を作り直した。MCP には受け手のツールが <主体 ID>__<name> で並び、呼ぶと結果まで待つ。list・send・receive、テナント、権限レベル、1 回限りのコードをやめ、期限の無いキーにした",
+    "detail": "以前のトークン・コード・テナントは使えない。relay の運営者がキーを発行し直す（h4h relay user <主体 ID>）。tools.json の各ツールに allow（呼べる主体 ID のグロブ）が必須になった。index.md は使わない。使い方は h4h relay と README の relay 節。運営者の移行手順も README の relay 節",
+    "action": "順に: 1. h4h relay serve poller を動かしていたら止め、h4h upgrade で h4h を上げるようユーザーに伝える 2. relay の MCP を登録していたら、claude mcp remove relay で外す（旧い登録名は relay。見つからなければ claude mcp list で名前と scope を確かめる）。CLAUDE.md や自前の rules・スキルに relay の list・send・receive・kind への言及があれば、ツール <相手の主体 ID>__h4h_issue を呼ぶ形に直す 3. .claude/relay/h4h_config.json があれば（受け手）、h4h relay logout で抜ける。抜けられなければファイルを消し、~/.h4h/relay/harnesses.json からこのハーネスのパスを外す 4. .claude/relay/tools.json があれば、各ツールに allow を足す。誰に許すかはユーザーに聞く。全員なら [\"*\"]。name が英小文字・数字・_・- で、<主体 ID>__<name> が 40 文字以内かも確かめる。1 つでも合わないと、h4h_issue も含めて全部並ばない 5. .claude/relay/index.md があれば、要る内容をツールの description に移すかユーザーに聞き、消す 6. 新しいキーを relay の運営者に頼むようユーザーに伝える。主体 ID は英小文字・数字・- で 29 文字まで。.claude/h4h.json の harness_id と揃える。届いたら、頼む側は claude mcp add --transport http h4h_relay <URL>/mcp を登録して /mcp のログインでキーを入れ、受け手は h4h relay login <キー> --url <URL> の後に h4h relay serve poller を起動する"
+  },
+  {
+    "version": "v0.11.5",
+    "bases": ["full"],
+    "summary": "relay のツールに level（guest・readonly・owner）を足した。エージェントへの依頼は level で書き、スクリプトのパスと --write は書かない",
+    "detail": "h4h_relay_claude.py は h4h_relay_agent.py に変わり、tools.json からは直接呼ばない。path に h4h_relay_claude.py を書いたツールは実行できなくなる。主体とキーの再発行は要らない",
+    "action": "順に: 1. .claude/relay/tools.json に path が .claude/scripts/h4h_relay_claude.py のツールがあれば、path と args を消し、args に --write があったなら \"level\": \"owner\"、無かったなら \"level\": \"readonly\" を足す 2. .claude/scripts/h4h_relay_claude.py が残っていれば消す 3. tools.json を変えたら、h4h relay serve poller を再起動するようユーザーに伝える"
+  },
+  {
+    "version": "v0.11.9",
+    "bases": ["full"],
+    "summary": "relay の主体をノードと呼ぶことにした。運営者のコマンドは h4h relay user から h4h relay node に、relay の状態のファイルは users.json から nodes.json に変わった",
+    "detail": "前の項目にある h4h relay user は h4h relay node に読み替える。キーと tools.json はそのまま使える。users.json だけがあると、relay は起動せず、node・revoke も断る",
+    "action": "~/.h4h/relay/users.json があれば（relay の運営者）、ユーザーに伝える: relay を止める → h4h upgrade → mv ~/.h4h/relay/users.json ~/.h4h/relay/nodes.json → relay を起動。CLAUDE.md や自前の rules・スキルに h4h relay user・users.json・主体 ID への言及があれば、h4h relay node・nodes.json・ノード ID に直す"
+  },
+  {
+    "version": "v0.12.0",
+    "bases": ["full", "lite"],
+    "summary": "relay の受け手の配布物を、フル機能版からスキルキット relay に移した。Lite も受け手になれる。/h4h_ticketify と Lite の /h4h_reflect は、他のハーネスへの送信を扱わなくなった",
+    "detail": "h4h.json の kits に relay が無いハーネスでは、h4h relay login は断り、h4h relay serve poller は警告して飛ばす。relay を立てられるのは、allow が kit:relay に合うトークンだけ（以前は base:full）。他のハーネスへ送るのは、relay の MCP を登録した AI が h4h_issue のツールを呼ぶだけで、スキルは関わらない",
+    "action": "順に: 1. .claude/rules/h4h_relay.md があれば消す 2. .claude/h4h.json の kits に relay が無く、.claude/relay/h4h_config.json があれば（relay の受け手）、ここまでの変更をユーザーの承認を得てコミットし、今の --base と、kits に relay を足した --kits で h4h install を実行する。「このトークンでは入れられません」で止まったら、allow が kit:relay に合うトークンの再発行を発行者に頼むようユーザーに伝える。入ったら、h4h relay serve poller を再起動するようユーザーに伝える 3. .claude/h4h.json の kits に relay が無く、.claude/relay/h4h_config.json も無ければ、.claude/scripts/h4h_relay_agent.py と .claude/relay/h4h_config.json.example があれば消す 4. ~/.h4h/relay/nodes.json があれば（relay の運営者）、ユーザーに伝える: relay を立てるには、h4h のトークンの allow が kit:relay に合う必要がある。合わなければ発行者に再発行を頼み、h4h login の後で relay を起動し直す 5. CLAUDE.md や自前の rules・スキルに、/h4h_ticketify・/h4h_reflect で親へ送る手順への言及があれば消す"
+  },
+  {
+    "version": "v0.13.0",
+    "bases": ["full", "lite"],
+    "summary": "relay の read・write（level が readonly・owner のツール）が、conversation_id で前の会話を続けられるようになった",
+    "detail": "poller が h4h_relay_agent.py に渡す引数が変わった。poller とハーネスの片方だけが新しいと、read・write は失敗する。会話は受け手の claude のセッションとして残る",
+    "action": ".claude/relay/h4h_config.json があれば（relay の受け手）、ユーザーに伝える: h4h relay serve poller を止める → 同じ OS のユーザーの受け手のハーネスを、全て /h4h_update で更新してコミットする → poller を起動する。~/.h4h/relay/nodes.json があれば（relay の運営者）、h4h relay serve relay も再起動するよう伝える。どちらも無ければ何もしない"
+  },
+  {
+    "version": "v0.15.0",
+    "bases": ["full"],
+    "summary": "relay の h4h_issue（改善案の受け入れ）が、全員には並ばなくなった。このハーネスのツールを 1 つでも使えるノードにだけ、自動で並ぶ",
+    "detail": "h4h_issue の allow は、.claude/relay/tools.json の全ツールの allow を合わせた物になる。tools.json には今までどおり書かない。tools.json にツールが無い受け手は、poller が警告して飛ばす（以前は h4h_issue だけ並んだ）",
+    "action": ".claude/relay/h4h_config.json があれば（relay の受け手）、ユーザーに伝える: 1. h4h relay serve poller を再起動すると効く 2. ツールを使えないノードからも改善案を受けたいなら、無害な guest のツール（例: README を返すスクリプト）を tools.json に allow [\"*\"] で足す。足すときは、name と description の案を示して承認を得る。無ければ何もしない"
+  }
+]

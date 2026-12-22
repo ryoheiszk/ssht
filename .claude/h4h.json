@@ -1,0 +1,14 @@
+{
+  "base": "full",
+  "exclude": [],
+  "kits": [],
+  "lines": [
+    ".py",
+    ".md",
+    ".ts",
+    ".tsx",
+    ".js",
+    ".jsx"
+  ],
+  "version": "v0.15.0"
+}

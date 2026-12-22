@@ -1,0 +1,75 @@
+package gui
+
+import (
+	"fmt"
+	"strconv"
+
+	s "github.com/egoist/mygo/style"
+	"github.com/egoist/mygo/ui"
+
+	"ssht/store"
+)
+
+// [[SPEC-6]]
+
+var (
+	page  = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(10))
+	row   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))
+	grow  = s.Of(s.Grow(1))
+	list  = s.Of(s.Grow(1), s.Height(0), s.Gap(6))
+	title = s.Of(s.FontSize(16), s.FontWeight(s.Bold))
+	muted = s.Of(s.FontSize(12), s.TextColor(s.Palette.TextMuted))
+	fail  = s.Of(s.FontSize(12), s.TextColor(s.Palette.Danger))
+	port  = s.Of(s.Width(80))
+)
+
+func (a *App) View() {
+	ui.Shortcut(0, ui.KeyEscape, func() { a.Hide() })
+	ui.Column().Style(page).Children(func() {
+		ui.Text("ssht").Style(title)
+		ui.ScrollView().Style(list).Children(func() {
+			ui.Show(func() bool { return len(a.list.Get()) == 0 }, func() {
+				ui.Text("トンネルはまだありません").Style(muted)
+			})
+			ui.For(a.list, key, a.row)
+		})
+		ui.Divider()
+		ui.Row().Style(row).Children(func() {
+			ui.Autocomplete(a.host, a.known).Placeholder("ホスト").OnSubmit(a.add).Label("ホスト").Style(grow)
+			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.add).Label("ポート").Style(port)
+			ui.PrimaryButton("追加").OnClick(a.add)
+		})
+		ui.Show(func() bool { return a.msg.Get() != "" }, func() {
+			ui.Text(a.msg).Style(fail)
+		})
+		ui.Divider()
+		ui.Row().Style(row).Children(func() {
+			ui.Switch(a.auto, "ログイン時に起動")
+			ui.Watch(a.auto.Get, func(v, _ bool) { a.setLogin(v) })
+			ui.Spacer()
+			ui.Button("終了").OnClick(func() { a.Quit() })
+		})
+	})
+}
+
+func key(t store.Tunnel) string {
+	return fmt.Sprintf("%s:%d:%v", t.Host, t.Port, t.On)
+}
+
+func (a *App) row(t store.Tunnel) {
+	name := t.Host + ":" + strconv.Itoa(t.Port)
+	on := ui.NewSignal(t.On)
+	ui.Watch(on.Get, func(v, _ bool) {
+		if v != t.On {
+			a.toggle(t.Host, t.Port, v)
+		}
+	})
+	ui.Row().Style(row).Children(func() {
+		ui.Column().Style(grow).Children(func() {
+			ui.Text(name)
+			ui.Text(func() string { return a.status(t) }).Style(muted)
+		})
+		ui.Switch(on, "").Label(name + " の接続")
+		ui.Button("削除").Label(name + " を削除").OnClick(func() { a.remove(t.Host, t.Port) })
+	})
+}
