@@ -31,6 +31,12 @@ SSH のローカルポート転送（`ssh -N -L p:127.0.0.1:p host`）を、ト�
 ## つながらないとき
 - 「接続待ち」のままなら、手で `ssh -N -L 8766:127.0.0.1:8766 <host>` を打って原因を見る（host key 未登録・鍵・ポート使用中など）
 
+## リリース
+```powershell
+./release.ps1 v0.1.0
+```
+手元でビルドし、zip と SHA256SUMS.txt を gh で Release に上げる（GitHub Actions は使わない）。
+
 ## テスト
 ```powershell
 go test ./tests
