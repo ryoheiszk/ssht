@@ -14,6 +14,7 @@ import (
 	"ssht/gui"
 	"ssht/hosts"
 	"ssht/icon"
+	"ssht/scp"
 	"ssht/store"
 	"ssht/tunnel"
 )
@@ -41,12 +42,16 @@ func main() {
 	a.tunnels = tunnel.New(tunnel.SSH, 5*time.Second, a.refresh)
 	s, err := store.Load(store.Path())
 	exe, _ := os.Executable()
-	a.gui = gui.New(s, a.tunnels, autostart.New(autostart.Dir(), exe), hosts.Load)
+	copies := scp.New(func() { a.win.Update(a.gui.Tick) })
+	a.gui = gui.New(s, a.tunnels, copies, autostart.New(autostart.Dir(), exe), hosts.Load)
 	if err != nil {
 		a.gui.Fail(err)
 	}
 	mygo.App.OnSecondInstance(func([]string, string) { a.show() })
-	mygo.App.OnQuit(a.tunnels.StopAll)
+	mygo.App.OnQuit(func() {
+		a.tunnels.StopAll()
+		copies.StopAll()
+	})
 	mygo.App.WhenReady(a.ready)
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
@@ -62,7 +67,7 @@ func (a *app) ready() {
 	a.win = mygo.NewWindow(mygo.WindowOptions{
 		Title:             title,
 		Width:             420,
-		Height:            460,
+		Height:            540,
 		Hidden:            true,
 		Frameless:         true,
 		DisableResize:     true,

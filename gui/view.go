@@ -14,6 +14,7 @@ import (
 
 var (
 	page  = s.Of(s.Width(s.Fill), s.Height(s.Fill), s.Padding(16), s.Gap(10))
+	pane  = s.Of(s.Width(s.Fill), s.Grow(1), s.Gap(6))
 	row   = s.Of(s.Direction(s.Horizontal), s.Align(s.Center), s.Gap(8))
 	grow  = s.Of(s.Grow(1))
 	list  = s.Of(s.Grow(1), s.Height(0), s.Gap(6))
@@ -26,7 +27,31 @@ var (
 func (a *App) View() {
 	ui.Shortcut(0, ui.KeyEscape, func() { a.Hide() })
 	ui.Column().Style(page).Children(func() {
-		ui.Text("ssht").Style(title)
+		ui.Row().Style(row).Children(func() {
+			ui.Text("ssht").Style(title)
+			ui.Tabs(a.tab, "ssh -L", "scp")
+		})
+		ui.Watch(a.tab.Get, func(v, prev int) {
+			if v != prev {
+				a.msg.Set("")
+			}
+		})
+		ui.TabPanels(a.tab, a.tunnelView, a.scpView)
+		ui.Show(func() bool { return a.msg.Get() != "" }, func() {
+			ui.Text(a.msg).Style(fail)
+		})
+		ui.Divider()
+		ui.Row().Style(row).Children(func() {
+			ui.Switch(a.auto, "ログイン時に起動")
+			ui.Watch(a.auto.Get, func(v, _ bool) { a.setLogin(v) })
+			ui.Spacer()
+			ui.Button("終了").OnClick(func() { a.Quit() })
+		})
+	})
+}
+
+func (a *App) tunnelView() {
+	ui.Column().Style(pane).Children(func() {
 		ui.ScrollView().Style(list).Children(func() {
 			ui.Show(func() bool { return len(a.list.Get()) == 0 }, func() {
 				ui.Text("トンネルはまだありません").Style(muted)
@@ -38,16 +63,6 @@ func (a *App) View() {
 			ui.Autocomplete(a.host, a.known).Placeholder("ホスト").OnSubmit(a.add).Label("ホスト").Style(grow)
 			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.add).Label("ポート").Style(port)
 			ui.PrimaryButton("追加").OnClick(a.add)
-		})
-		ui.Show(func() bool { return a.msg.Get() != "" }, func() {
-			ui.Text(a.msg).Style(fail)
-		})
-		ui.Divider()
-		ui.Row().Style(row).Children(func() {
-			ui.Switch(a.auto, "ログイン時に起動")
-			ui.Watch(a.auto.Get, func(v, _ bool) { a.setLogin(v) })
-			ui.Spacer()
-			ui.Button("終了").OnClick(func() { a.Quit() })
 		})
 	})
 }

@@ -17,12 +17,12 @@ func Hide(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: windows.CREATE_NO_WINDOW}
 }
 
-func SSH() string {
-	p := filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", "ssh.exe")
+func Bin(name string) string {
+	p := filepath.Join(os.Getenv("SystemRoot"), "System32", "OpenSSH", name+".exe")
 	if _, err := os.Stat(p); err == nil {
 		return p
 	}
-	return "ssh"
+	return name
 }
 
 func Start(c *exec.Cmd) (func(), error) {

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"ssht/gui"
+	"ssht/scp"
 	"ssht/store"
 	"ssht/tunnel"
 )
@@ -27,7 +28,7 @@ func TestResume(t *testing.T) {
 	st.Set("gone", 3, true)
 	m := tunnel.New((&spawns{}).cmd("sleep"), time.Hour, func() {})
 	defer m.StopAll()
-	gui.New(st, m, &fakeLogin{}, func() []string { return []string{"a", "b", "c"} }).Resume()
+	gui.New(st, m, scp.New(func() {}), &fakeLogin{}, func() []string { return []string{"a", "b", "c"} }).Resume()
 	if !wait(func() bool { return m.Running("a", 1) && m.Running("c", 2) }) {
 		t.Fatal("ON だったものを貼らない")
 	}

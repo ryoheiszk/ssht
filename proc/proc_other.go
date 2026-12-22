@@ -9,7 +9,7 @@ import (
 
 func Hide(c *exec.Cmd) {}
 
-func SSH() string { return "ssh" }
+func Bin(name string) string { return name }
 
 func Start(c *exec.Cmd) (func(), error) {
 	if err := c.Start(); err != nil {

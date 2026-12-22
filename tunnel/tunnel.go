@@ -43,7 +43,7 @@ func Args(host string, port int) []string {
 }
 
 func SSH(host string, port int) *exec.Cmd {
-	c := exec.Command(proc.SSH(), Args(host, port)...)
+	c := exec.Command(proc.Bin("ssh"), Args(host, port)...)
 	proc.Hide(c)
 	return c
 }

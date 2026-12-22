@@ -9,6 +9,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"ssht/gui"
+	"ssht/scp"
 	"ssht/store"
 	"ssht/tunnel"
 )
@@ -26,9 +27,11 @@ type fixture struct {
 	path  string
 	st    *store.Store
 	m     *tunnel.Manager
+	d     *scp.Manager
 	login *fakeLogin
 	quit  int
 	tt    *ui.Tester
+	app   *gui.App
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -36,9 +39,11 @@ func newFixture(t *testing.T) *fixture {
 	f.st, _ = store.Load(f.path)
 	f.m = tunnel.New((&spawns{}).cmd("sleep"), time.Hour, func() {})
 	t.Cleanup(f.m.StopAll)
-	a := gui.New(f.st, f.m, f.login, func() []string { return []string{"d00", "p01"} })
+	f.d, _ = fakeScp(t)
+	a := gui.New(f.st, f.m, f.d, f.login, func() []string { return []string{"d00", "p01"} })
 	a.Quit = func() { f.quit++ }
-	f.tt = ui.NewTester(a.View, 420, 460)
+	f.app = a
+	f.tt = ui.NewTester(a.View, 420, 540)
 	return f
 }
 
@@ -112,6 +117,19 @@ func TestGUI(t *testing.T) {
 		if f.login.on != on {
 			t.Fatalf("ログイン時に起動が %v にならない", on)
 		}
+	}
+
+	f.add("d00", "8766")
+	f.add("zzz", "1")
+	f.must(tt.Click("scp"))
+	tt.Frame()
+	if !tt.HasText("リモートのパス") || tt.HasText("d00:8766") || tt.HasText("ssh config に無いホスト") {
+		t.Fatalf("scp のタブに切り替わらないか、エラー文が残る: %v", tt.Texts())
+	}
+	f.must(tt.Click("ssh -L"))
+	tt.Frame()
+	if !tt.HasText("d00:8766") || !tt.Checked("d00:8766 の接続") {
+		t.Fatalf("ssh -L のタブに戻ると一覧が違う: %v", tt.Texts())
 	}
 
 	f.must(tt.Click("終了"))

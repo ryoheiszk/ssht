@@ -7,6 +7,7 @@ import (
 
 	"github.com/egoist/mygo/ui"
 
+	"ssht/scp"
 	"ssht/store"
 	"ssht/tunnel"
 )
@@ -34,9 +35,11 @@ type App struct {
 	msg     *ui.Signal[string]
 	auto    *ui.Signal[bool]
 	tick    *ui.Signal[int]
+	tab     *ui.Signal[int]
+	scp     *copier
 }
 
-func New(st *store.Store, t *tunnel.Manager, login Login, hosts func() []string) *App {
+func New(st *store.Store, t *tunnel.Manager, m *scp.Manager, login Login, hosts func() []string) *App {
 	a := &App{
 		store: st, tunnels: t, login: login, hosts: hosts,
 		Hide: func() {}, Quit: func() {},
@@ -48,7 +51,9 @@ func New(st *store.Store, t *tunnel.Manager, login Login, hosts func() []string)
 		msg:   ui.NewSignal(""),
 		auto:  ui.NewSignal(login.Enabled()),
 		tick:  ui.NewSignal(0),
+		tab:   ui.NewSignal(0),
 	}
+	a.scp = a.copier(m)
 	a.sync(nil)
 	return a
 }
