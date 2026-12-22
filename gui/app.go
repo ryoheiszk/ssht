@@ -74,6 +74,9 @@ func (a *App) Refresh() {
 	a.known.Set(a.hosts())
 	a.auto.Set(a.login.Enabled())
 	a.scp.tree.Reset()
+	if a.editing.Peek() != nil {
+		a.cancel()
+	}
 	a.Tick()
 }
 

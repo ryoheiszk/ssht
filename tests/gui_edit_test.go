@@ -100,6 +100,18 @@ func TestGUIEditToggled(t *testing.T) {
 	}
 }
 
+func TestGUIEditReopen(t *testing.T) {
+	f := newFixture(t)
+	f.add("d00", "8766")
+	f.must(f.tt.Click("d00:8766 を編集"))
+	f.tt.Frame()
+	f.app.Refresh()
+	f.tt.Frame()
+	if value(f.tt, "ホスト") != "" || value(f.tt, "ポート") != "" || !f.tt.HasExactText("追加") {
+		t.Fatalf("開き直しても編集をやめない: %v", f.tt.Texts())
+	}
+}
+
 func TestGUIEditRemoved(t *testing.T) {
 	f := newFixture(t)
 	f.add("d00", "8766")
