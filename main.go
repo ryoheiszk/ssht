@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/plugins/updater"
 	"github.com/egoist/mygo/ui"
 
 	"ssht/autostart"
@@ -19,7 +20,7 @@ import (
 	"ssht/tunnel"
 )
 
-// [[SPEC-4]]
+// [[SPEC-4]] [[SPEC-8]]
 
 const title = "ssht"
 
@@ -43,7 +44,12 @@ func main() {
 	s, err := store.Load(store.Path())
 	exe, _ := os.Executable()
 	copies := scp.New(func() { a.win.Update(a.gui.Tick) })
-	a.gui = gui.New(s, a.tunnels, copies, autostart.New(autostart.Dir(), exe), hosts.Load)
+	login := autostart.New(autostart.Dir(), exe)
+	mygo.Use(updater.Plugin)
+	a.gui = gui.New(s, a.tunnels, copies, login, hosts.Load)
+	if err == nil && autostart.Installed(exe) {
+		err = login.Repoint()
+	}
 	if err != nil {
 		a.gui.Fail(err)
 	}
@@ -95,6 +101,7 @@ func (a *app) ready() {
 	})
 	menu := mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "開く", Click: func(*mygo.MenuItem, *mygo.Window) { a.show() }},
+		{Label: "更新を確認", Click: func(*mygo.MenuItem, *mygo.Window) { updater.CheckForUpdates() }},
 		mygo.Separator(),
 		{Label: "終了", Click: func(*mygo.MenuItem, *mygo.Window) { mygo.App.Quit() }},
 	})

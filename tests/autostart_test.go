@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"ssht/autostart"
@@ -31,6 +32,31 @@ func TestAutostart(t *testing.T) {
 	}
 	if a.Enabled() {
 		t.Fatal("OFF にならない")
+	}
+}
+
+// [[SPEC-8]]
+func TestRepoint(t *testing.T) {
+	programs := filepath.Join(os.Getenv("LOCALAPPDATA"), "Programs")
+	if !autostart.Installed(filepath.Join(programs, "ssht", "ssht.exe")) || autostart.Installed(`C:\src\ssht\dist\ssht.exe`) || autostart.Installed(filepath.Join(programs+"x", "ssht.exe")) {
+		t.Fatal("インストール先かどうかを見分けない")
+	}
+	dir := t.TempDir()
+	if err := autostart.New(dir, `C:\Windows\notepad.exe`).Repoint(); err != nil || autostart.New(dir, "").Enabled() {
+		t.Fatalf("OFF なのにショートカットを作った: %v", err)
+	}
+	if err := autostart.New(dir, `C:\Windows\notepad.exe`).Enable(); err != nil {
+		t.Fatal(err)
+	}
+	if err := autostart.New(dir, `C:\Windows\System32\calc.exe`).Repoint(); err != nil {
+		t.Fatal(err)
+	}
+	script := `(New-Object -ComObject WScript.Shell).CreateShortcut($env:PT_LINK).TargetPath`
+	c := exec.Command("powershell", "-NoProfile", "-NonInteractive", "-Command", script)
+	c.Env = append(os.Environ(), "PT_LINK="+filepath.Join(dir, "ssht.lnk"))
+	out, err := c.Output()
+	if err != nil || !strings.EqualFold(strings.TrimSpace(string(out)), `C:\Windows\System32\calc.exe`) {
+		t.Fatalf("今の exe に向け直さない: %q %v", out, err)
 	}
 }
 

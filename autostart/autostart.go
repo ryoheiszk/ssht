@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // [[SPEC-4]]
@@ -29,6 +30,20 @@ func (a Autostart) Enable() error {
 		return errors.New("exe の場所が分からない")
 	}
 	return a.create()
+}
+
+// [[SPEC-8]]
+func Installed(exe string) bool {
+	dir := os.Getenv("LOCALAPPDATA")
+	rel, err := filepath.Rel(filepath.Join(dir, "Programs"), exe)
+	return dir != "" && err == nil && !strings.HasPrefix(rel, "..")
+}
+
+func (a Autostart) Repoint() error {
+	if !a.Enabled() {
+		return nil
+	}
+	return a.Enable()
 }
 
 func (a Autostart) Disable() error {

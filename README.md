@@ -10,18 +10,21 @@ SSH のローカルポート転送（`ssh -N -L p:127.0.0.1:p host`）を、ト�
 - 初めてのホストは、一度手で `ssh <host>` して host key を登録しておく
 
 ## 入手
-- [Releases](https://github.com/ryoheiszk/ssht/releases) の `ssht-<版>-windows-amd64.zip` を展開して `ssht.exe` を起動する
+- [Releases](https://github.com/ryoheiszk/ssht/releases) の `ssht-setup-<版>-amd64.exe` を実行する。`%LOCALAPPDATA%\Programs\ssht` に入り、管理者権限は要らない
 - 署名していないため、初回は SmartScreen が「Windows によって PC が保護されました」と出す。「詳細情報」→「実行」で起動できる
-- zip と一緒に置いた `SHA256SUMS.txt` で改ざんを確かめられる: `Get-FileHash ssht-*.zip`
+- 以後は自動で更新される。1 日 1 回、新しい版を確かめて知らせる。右クリックの「更新を確認」でも確かめられる
+  - 通信先は GitHub の Releases だけ。届いた更新は、アプリに入れた公開鍵で署名を確かめてから入れる
+- v0.4 以前の zip 版から移るとき: 古い ssht を右クリック →「終了」→ インストーラーを実行し、最後に ssht を起動 → 古い `ssht.exe` を消す。設定は引き継がれる。古い ssht が動いたままだと、新しい ssht は古い方の画面を開いて終わる
+- アンインストールは「設定 > アプリ」から。ログイン時に起動を ON にしていたら、先に OFF にする（スタートアップのショートカットは残るため）
 
 ## ビルド
 ```powershell
 ./build.ps1
 ```
-`dist/ssht.exe` ができる。Go は go.mod の版（1.27.3 以上）が自動で入る。
+`dist/ssht.exe` ができる。開発中に動かす用で、自動更新は効かない。配るのは `./release.ps1`（`go tool mygo build`）。Go は go.mod の版（1.27.3 以上）が自動で入る。
 
 ## 使い方
-- トレイのアイコンをクリックすると画面が開く。ほかをクリックするか Esc で隠れる。右クリックで「開く」「終了」
+- トレイのアイコンをクリックすると画面が開く。ほかをクリックするか Esc で隠れる。右クリックで「開く」「更新を確認」「終了」
 - 画面は「ssh -L」（トンネル）と「scp」（転送）のタブで切り替える
 - 追加: ホスト（入力すると ssh config から候補が出る）とポートを入れて「追加」。すぐ貼る
 - ホストの候補は ↑↓ で選び、Tab か Enter で確定する
@@ -47,9 +50,11 @@ SSH のローカルポート転送（`ssh -N -L p:127.0.0.1:p host`）を、ト�
 
 ## リリース
 ```powershell
-./release.ps1 v0.1.0
+./release.ps1 v0.5.0
 ```
-手元でビルドし、zip と SHA256SUMS.txt を gh で Release に上げる（GitHub Actions は使わない）。
+- 先に `mygo.json` の version と `CHANGELOG.md` の `## 0.5.0` を書いてコミットしておく
+- `go tool mygo build -upload` でインストーラーと署名した更新ファイルを Release に上げ、公開する（GitHub Actions は使わない）
+- 署名の秘密鍵は `%APPDATA%\mygo\update-keys\mygo-update.key`。リポジトリに入れない。無くすと配った ssht を更新できなくなるため、控えておく
 
 ## テスト
 ```powershell

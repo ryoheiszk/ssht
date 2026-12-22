@@ -1,3 +1,4 @@
 dist/
 *.exe
 .claude/h4h_tmp/
+*.key
