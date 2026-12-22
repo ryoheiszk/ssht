@@ -1,9 +1,9 @@
 package tests
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 
 	"github.com/egoist/mygo/ui"
@@ -33,29 +33,61 @@ func (f *fixture) press(keys ...ui.Key) {
 	f.tt.Frame()
 }
 
+func TestGUIScroll(t *testing.T) {
+	f := newFixture(t)
+	tt := f.tt
+	dir := t.TempDir() + string(filepath.Separator)
+	for i := 1; i <= 6; i++ {
+		os.Mkdir(filepath.Join(dir, fmt.Sprintf("f%d", i)), 0o755)
+	}
+	f.must(tt.Click("scp"))
+	tt.Frame()
+	f.retype("ローカルのパス", dir+"f")
+	if !tt.HasText("  f1") || tt.HasText("  f5") || !tt.HasText("0 / 6") {
+		t.Fatalf("候補の先頭が出ない: %q", tt.Texts())
+	}
+	f.press(ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyDown)
+	if !tt.HasText("› f6") || tt.HasText("  f1") || !tt.HasText("6 / 6") {
+		t.Fatalf("↓ でスクロールしない: %q", tt.Texts())
+	}
+	f.press(ui.KeyUp, ui.KeyUp, ui.KeyUp, ui.KeyUp, ui.KeyUp)
+	if !tt.HasText("› f1") || tt.HasText("  f6") {
+		t.Fatalf("↑ でスクロールしない: %q", tt.Texts())
+	}
+	f.press(ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyDown, ui.KeyTab)
+	if v := f.value("ローカルのパス"); v != dir+"f6"+string(filepath.Separator) {
+		t.Fatalf("スクロールした先を確定しない: %q", v)
+	}
+}
+
 func TestGUIScp(t *testing.T) {
 	f := newFixture(t)
 	tt := f.tt
-	f.add("d00", "8766")
-	f.add("d00", "8767")
-	f.add("p01", "9000")
 	f.must(tt.Click("scp"))
 	tt.Frame()
-	if f.value("リモートのパス") != "~/" || f.value("ローカルのパス") != scp.Downloads() {
-		t.Fatalf("初期値が違う: %q %q", f.value("リモートのパス"), f.value("ローカルのパス"))
+	if f.value("リモートのパス") != "~/" || f.value("ローカルのパス") != scp.Downloads() || f.value("scp のホスト") != "" {
+		t.Fatalf("初期値が違う: %q %q %q", f.value("リモートのパス"), f.value("ローカルのパス"), f.value("scp のホスト"))
 	}
-	f.must(tt.Click("scp のホスト"))
-	tt.Frame()
-	var opts []string
-	for _, a := range tt.AccessAll() {
-		if a.Role == ui.RoleListItem {
-			opts = append(opts, a.Name)
-		}
+	f.retype("scp のホスト", "zzz")
+	f.press(ui.KeyEnter)
+	if !tt.HasText(`ssh config に無いホスト: "zzz"`) {
+		t.Fatalf("config に無いホストで始めた: %q", tt.Texts())
 	}
-	if !slices.Equal(opts, []string{"d00", "p01"}) {
-		t.Fatalf("ホストの候補が違う: %q", opts)
+	f.retype("scp のホスト", "D00 ")
+	f.press(ui.KeyEnter)
+	if tt.HasText("ssh config に無いホスト") || !tt.HasText("転送元のパスを入れてください") {
+		t.Fatalf("ssh -L と同じにホストを読まない: %q", tt.Texts())
 	}
-	f.press(ui.KeyEscape)
+	f.retype("scp のホスト", "d0")
+	f.press(ui.KeyEnter)
+	if v := f.value("scp のホスト"); v != "d00" || len(f.d.List()) != 0 {
+		t.Fatalf("Enter で候補を確定せず転送を始めた: %q %+v", v, f.d.List())
+	}
+	f.retype("scp のホスト", "d0")
+	f.press(ui.KeyTab)
+	if v := f.value("scp のホスト"); v != "d00" || len(f.st.Tunnels) != 0 {
+		t.Fatalf("トンネル無しで ssh config のホストを選べない: %q", v)
+	}
 
 	f.retype("リモートのパス", "~/d")
 	if !tt.HasText("Docs/") || !tt.HasText("data.csv") || tt.HasText("notes.txt") {

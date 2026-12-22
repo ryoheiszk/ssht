@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"fmt"
 	"math"
 	"slices"
 
@@ -18,6 +19,7 @@ type path struct {
 	text    *ui.Signal[string]
 	names   *ui.Signal[[]string]
 	sel     *ui.Signal[int]
+	top     *ui.Signal[int]
 	focus   *ui.Signal[bool]
 	err     *ui.Signal[string]
 	in      *ui.TextInputElement
@@ -35,6 +37,7 @@ func (a *App) path(init string, folders func() bool, list func(string, bool) fun
 		text:  ui.NewSignal(init),
 		names: ui.NewSignalFunc[[]string](nil, nil),
 		sel:   ui.NewSignal(-1),
+		top:   ui.NewSignal(0),
 		focus: ui.NewSignal(false),
 		err:   ui.NewSignal(""),
 	}
@@ -83,35 +86,64 @@ func (p *path) dig(gen int, work func() bool) {
 }
 
 func (p *path) set(names []string, err string) {
+	prev := ""
+	if all, i := p.all(), p.sel.Peek(); i >= 0 && i < len(all) {
+		prev = all[i]
+	}
 	p.names.Set(names)
-	p.sel.Set(-1)
+	p.pick(slices.Index(p.all(), prev))
 	p.err.Set(err)
 }
 
+func (p *path) pick(i int) {
+	p.sel.Set(i)
+	top := p.top.Peek()
+	switch {
+	case i < top:
+		top = max(i, 0)
+	case i >= top+shown:
+		top = i - shown + 1
+	}
+	p.top.Set(top)
+}
+
+func (p *path) all() []string {
+	return scp.Match(p.text.Get(), p.names.Get(), p.folders())
+}
+
 func (p *path) shown() []string {
-	all := scp.Match(p.text.Get(), p.names.Get(), p.folders())
-	return all[:min(len(all), shown)]
+	all := p.all()
+	top := min(p.top.Get(), max(len(all)-shown, 0))
+	return all[top:min(len(all), top+shown)]
 }
 
 func (p *path) key(k ui.TextKey) bool {
-	s := p.shown()
-	i := p.sel.Peek()
+	all := p.all()
+	i := min(p.sel.Peek(), len(all)-1)
 	switch {
 	case k.Key == ui.KeyDown:
-		p.sel.Set(min(i+1, len(s)-1))
+		p.pick(min(i+1, len(all)-1))
 	case k.Key == ui.KeyUp:
-		p.sel.Set(max(i-1, -1))
-	case k.Key == ui.KeyTab && k.Mods == 0 && len(s) > 0:
-		p.in.ReplaceText(0, math.MaxInt, s[min(max(i, 0), len(s)-1)])
+		p.pick(max(i-1, -1))
+	case k.Key == ui.KeyTab && k.Mods == 0 && len(all) > 0:
+		p.in.ReplaceText(0, math.MaxInt, all[max(i, 0)])
 	default:
 		return false
 	}
 	return true
 }
 
+func (p *path) count() string {
+	n := len(p.all())
+	if n <= shown {
+		return ""
+	}
+	return fmt.Sprintf("%d / %d", p.sel.Get()+1, n)
+}
+
 func (p *path) View(label string, submit func()) {
 	ui.Watch(p.text.Get, func(v, _ string) {
-		p.sel.Set(-1)
+		p.pick(-1)
 		if dir, _ := scp.Split(v); dir != p.dir || scp.Hidden(v) != p.hidden {
 			p.reload()
 		}
@@ -130,11 +162,14 @@ func (p *path) View(label string, submit func()) {
 		ui.For(p.shown, func(s string) string { return s }, func(s string) {
 			dir, _ := scp.Split(s[:len(s)-1])
 			ui.Text(func() string {
-				if slices.Index(p.shown(), s) == p.sel.Get() {
+				if slices.Index(p.all(), s) == p.sel.Get() {
 					return "› " + s[len(dir):]
 				}
 				return "  " + s[len(dir):]
 			}).Style(muted)
+		})
+		ui.Show(func() bool { return p.count() != "" }, func() {
+			ui.Text(p.count).Style(muted)
 		})
 	})
 }

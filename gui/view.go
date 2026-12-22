@@ -60,7 +60,7 @@ func (a *App) tunnelView() {
 		})
 		ui.Divider()
 		ui.Row().Style(row).Children(func() {
-			a.hostField()
+			a.hostField(a.host, "ホスト", a.add)
 			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.add).Label("ポート").Style(port)
 			ui.PrimaryButton("追加").OnClick(a.add)
 		})

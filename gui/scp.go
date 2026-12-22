@@ -2,7 +2,6 @@ package gui
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 
 	"github.com/egoist/mygo/ui"
@@ -25,10 +24,10 @@ func (a *App) copier(m *scp.Manager) *copier {
 	tree := scp.NewTree(func(host, cmd string) (string, error) { return m.Run(host, cmd) })
 	c := &copier{m: m, tree: tree, host: ui.NewSignal(""), up: ui.NewSignal(false)}
 	c.remote = a.path("~/", c.up.Get, func(dir string, hidden bool) func() ([]string, error) {
-		host := c.host.Peek()
+		host, _ := a.resolve(c.host.Peek())
 		return func() ([]string, error) { return tree.List(host, dir, hidden) }
 	}, func(dir string) func() bool {
-		host := c.host.Peek()
+		host, _ := a.resolve(c.host.Peek())
 		return func() bool { return tree.Deep(host, dir) }
 	})
 	c.local = a.path(scp.Downloads(), func() bool { return !c.up.Get() }, func(dir string, _ bool) func() ([]string, error) {
@@ -37,19 +36,14 @@ func (a *App) copier(m *scp.Manager) *copier {
 	return c
 }
 
-func (a *App) registered() []string {
-	var out []string
-	for _, t := range a.list.Get() {
-		if !slices.Contains(out, t.Host) {
-			out = append(out, t.Host)
-		}
-	}
-	return out
-}
-
 func (a *App) copy() {
 	c := a.scp
-	host, remote, local, up := c.host.Peek(), c.remote.text.Peek(), c.local.text.Peek(), c.up.Peek()
+	remote, local, up := c.remote.text.Peek(), c.local.text.Peek(), c.up.Peek()
+	host, err := a.resolve(c.host.Peek())
+	if err != nil {
+		a.sync(err)
+		return
+	}
 	a.Async(func() error { return c.m.Start(host, remote, local, up) }, func(err error) {
 		if a.tab.Peek() == 1 {
 			a.sync(err)
@@ -68,20 +62,12 @@ func (a *App) act(fn func(int), id int) func() {
 func (a *App) scpView() {
 	c := a.scp
 	ui.Watch(func() string {
-		hs := a.registered()
-		switch {
-		case len(hs) == 0:
-			return ""
-		case slices.Contains(hs, c.host.Get()):
-			return c.host.Get()
-		}
-		return hs[0]
-	}, func(v, _ string) { c.host.Set(v) })
-	ui.Watch(c.host.Get, func(_, _ string) { c.remote.reload() })
+		h, _ := a.resolve(c.host.Get())
+		return h
+	}, func(_, _ string) { c.remote.dir = "\x00" })
 	ui.Column().Style(pane).Children(func() {
 		ui.Row().Style(row).Children(func() {
-			ui.Text("ホスト")
-			ui.Select(c.host, a.registered).Label("scp のホスト").Style(grow)
+			a.hostField(c.host, "scp のホスト", a.copy)
 		})
 		c.remote.View("リモートのパス", a.copy)
 		ui.Row().Style(row).Children(func() {

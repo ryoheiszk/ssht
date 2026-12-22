@@ -1,9 +1,7 @@
 package gui
 
 import (
-	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/egoist/mygo/ui"
 
@@ -86,17 +84,11 @@ func (a *App) Fail(err error) {
 }
 
 func (a *App) add() {
-	host := strings.TrimSpace(a.host.Peek())
-	if host == "" {
-		a.sync(fmt.Errorf("ホストを選んでください"))
+	host, err := a.resolve(a.host.Peek())
+	if err != nil {
+		a.sync(err)
 		return
 	}
-	i := slices.IndexFunc(a.known.Peek(), func(k string) bool { return strings.EqualFold(k, host) })
-	if i < 0 {
-		a.sync(fmt.Errorf("ssh config に無いホスト: %q", host))
-		return
-	}
-	host = a.known.Peek()[i]
 	port, err := store.Port(a.port.Peek())
 	if err == nil {
 		err = a.store.Add(host, port)
