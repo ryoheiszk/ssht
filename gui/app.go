@@ -30,6 +30,7 @@ type App struct {
 	known   *ui.Signal[[]string]
 	host    *ui.Signal[string]
 	port    *ui.Signal[string]
+	editing *ui.Signal[*store.Tunnel]
 	msg     *ui.Signal[string]
 	auto    *ui.Signal[bool]
 	tick    *ui.Signal[int]
@@ -41,15 +42,16 @@ func New(st *store.Store, t *tunnel.Manager, m *scp.Manager, login Login, hosts 
 	a := &App{
 		store: st, tunnels: t, login: login, hosts: hosts,
 		Hide: func() {}, Quit: func() {},
-		Async: func(work func() error, done func(error)) { done(work()) },
-		list:  ui.NewSignalFunc[[]store.Tunnel](nil, nil),
-		known: ui.NewSignalFunc(hosts(), nil),
-		host:  ui.NewSignal(""),
-		port:  ui.NewSignal(""),
-		msg:   ui.NewSignal(""),
-		auto:  ui.NewSignal(login.Enabled()),
-		tick:  ui.NewSignal(0),
-		tab:   ui.NewSignal(0),
+		Async:   func(work func() error, done func(error)) { done(work()) },
+		list:    ui.NewSignalFunc[[]store.Tunnel](nil, nil),
+		known:   ui.NewSignalFunc(hosts(), nil),
+		host:    ui.NewSignal(""),
+		port:    ui.NewSignal(""),
+		editing: ui.NewSignal[*store.Tunnel](nil),
+		msg:     ui.NewSignal(""),
+		auto:    ui.NewSignal(login.Enabled()),
+		tick:    ui.NewSignal(0),
+		tab:     ui.NewSignal(0),
 	}
 	a.scp = a.copier(m)
 	a.sync(nil)
@@ -83,25 +85,6 @@ func (a *App) Fail(err error) {
 	a.sync(err)
 }
 
-func (a *App) add() {
-	host, err := a.resolve(a.host.Peek())
-	if err != nil {
-		a.sync(err)
-		return
-	}
-	port, err := store.Port(a.port.Peek())
-	if err == nil {
-		err = a.store.Add(host, port)
-	}
-	if err != nil {
-		a.sync(err)
-		return
-	}
-	a.host.Set("")
-	a.port.Set("")
-	a.toggle(host, port, true)
-}
-
 func (a *App) toggle(host string, port int, on bool) {
 	offs, err := a.store.Set(host, port, on)
 	if err != nil {
@@ -123,6 +106,9 @@ func (a *App) remove(host string, port int) {
 	err := a.store.Remove(host, port)
 	if err == nil {
 		a.tunnels.Stop(host, port)
+		if e := a.editing.Peek(); e != nil && e.Host == host && e.Port == port {
+			a.cancel()
+		}
 	}
 	a.sync(err)
 }

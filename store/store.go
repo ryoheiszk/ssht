@@ -64,13 +64,34 @@ func Port(v string) (int, error) {
 }
 
 func (s *Store) Add(host string, port int) error {
+	if err := s.check(host, port, -1); err != nil {
+		return err
+	}
+	return s.commit(append(slices.Clone(s.Tunnels), Tunnel{Host: host, Port: port}))
+}
+
+func (s *Store) check(host string, port, self int) error {
 	if port < 1 || port > 65535 {
 		return fmt.Errorf("ポートは 1〜65535: %d", port)
 	}
-	if s.find(host, port) >= 0 {
+	if i := s.find(host, port); i >= 0 && i != self {
 		return fmt.Errorf("登録済み: %s:%d", host, port)
 	}
-	return s.commit(append(slices.Clone(s.Tunnels), Tunnel{Host: host, Port: port}))
+	return nil
+}
+
+func (s *Store) Edit(host string, port int, toHost string, toPort int) (Tunnel, error) {
+	i := s.find(host, port)
+	if i < 0 {
+		return Tunnel{}, fmt.Errorf("登録されていない: %s:%d", host, port)
+	}
+	if err := s.check(toHost, toPort, i); err != nil {
+		return Tunnel{}, err
+	}
+	prev := s.Tunnels[i]
+	next := slices.Clone(s.Tunnels)
+	next[i].Host, next[i].Port = toHost, toPort
+	return prev, s.commit(next)
 }
 
 func (s *Store) Remove(host string, port int) error {

@@ -60,9 +60,16 @@ func (a *App) tunnelView() {
 		})
 		ui.Divider()
 		ui.Row().Style(row).Children(func() {
-			a.hostField(a.host, "ホスト", a.add)
-			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.add).Label("ポート").Style(port)
-			ui.PrimaryButton("追加").OnClick(a.add)
+			a.hostField(a.host, "ホスト", a.submit)
+			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.submit).Label("ポート").Style(port)
+			editing := func() bool { return a.editing.Get() != nil }
+			ui.Show(editing, func() { ui.Button("取消").OnClick(a.cancel) })
+			ui.PrimaryButton(func() string {
+				if editing() {
+					return "適用"
+				}
+				return "追加"
+			}).OnClick(a.submit)
 		})
 	})
 }
@@ -89,6 +96,7 @@ func (a *App) row(t store.Tunnel) {
 			ui.Link("↗", url).Label(name + " をブラウザーで開く").Tooltip(url)
 		})
 		ui.Switch(on, "").Label(name + " の接続")
-		ui.Button("削除").Label(name + " を削除").OnClick(func() { a.remove(t.Host, t.Port) })
+		iconButton(pencil, name+" を編集", func() { a.edit(t) })
+		iconButton(trash, name+" を削除", func() { a.remove(t.Host, t.Port) })
 	})
 }
