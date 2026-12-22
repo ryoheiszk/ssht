@@ -14,6 +14,7 @@ import (
 // [[SPEC-6]]
 
 var (
+	field  = s.Of(s.Padding(6, 10), s.MinHeight(28), s.MinWidth(80), s.Radius(6), s.Overflow(s.Clip), s.Background(s.Palette.Surface), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Cursor(s.CursorText), s.Hover(s.BorderColor(s.Palette.BorderStrong)), s.Focused(s.BorderColor(s.Palette.Accent)))
 	menu   = s.Of(s.Padding(4), s.Radius(8), s.MinWidth(160), s.MaxHeight(280), s.Overflow(s.Scroll), s.Background(s.Palette.Background), s.BorderWidth(1), s.BorderColor(s.Palette.Border), s.Shadow(s.BoxShadow{Y: 6, Blur: 20, Color: s.RGBA(0, 0, 0, 0.16)}))
 	option = s.Of(s.Padding(4, 8), s.Radius(5), s.Checked(s.Background(s.Palette.Accent), s.TextColor(s.Palette.AccentText)))
 )
@@ -57,7 +58,7 @@ func (a *App) hostField(host *ui.Signal[string], label string, submit func()) {
 			cb.Close()
 		}
 		return false
-	}).Label(label).Style(grow)
+	}).Label(label).Style(field, grow)
 	cb.Popup(func(panel ui.Element) {
 		panel.Style(menu)
 		ui.For(func() []string { return suggest(a.known.Get(), cb.Filter()) }, func(h string) string { return h }, func(h string) {
