@@ -16,6 +16,7 @@ import (
 type Tunnel struct {
 	Host string `json:"host"`
 	Port int    `json:"port"`
+	Name string `json:"name,omitempty"`
 	On   bool   `json:"on"`
 }
 
@@ -63,11 +64,11 @@ func Port(v string) (int, error) {
 	return p, nil
 }
 
-func (s *Store) Add(host string, port int) error {
+func (s *Store) Add(host string, port int, name string) error {
 	if err := s.check(host, port, -1); err != nil {
 		return err
 	}
-	return s.commit(append(slices.Clone(s.Tunnels), Tunnel{Host: host, Port: port}))
+	return s.commit(append(slices.Clone(s.Tunnels), Tunnel{Host: host, Port: port, Name: strings.TrimSpace(name)}))
 }
 
 func (s *Store) check(host string, port, self int) error {
@@ -80,7 +81,7 @@ func (s *Store) check(host string, port, self int) error {
 	return nil
 }
 
-func (s *Store) Edit(host string, port int, toHost string, toPort int) (Tunnel, error) {
+func (s *Store) Edit(host string, port int, toHost string, toPort int, name string) (Tunnel, error) {
 	i := s.find(host, port)
 	if i < 0 {
 		return Tunnel{}, fmt.Errorf("登録されていない: %s:%d", host, port)
@@ -90,7 +91,7 @@ func (s *Store) Edit(host string, port int, toHost string, toPort int) (Tunnel, 
 	}
 	prev := s.Tunnels[i]
 	next := slices.Clone(s.Tunnels)
-	next[i].Host, next[i].Port = toHost, toPort
+	next[i].Host, next[i].Port, next[i].Name = toHost, toPort, strings.TrimSpace(name)
 	return prev, s.commit(next)
 }
 

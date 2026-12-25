@@ -17,18 +17,18 @@ func TestStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []int{0, 65536} {
-		if s.Add("a", p) == nil {
+		if s.Add("a", p, "") == nil {
 			t.Errorf("範囲外 %d を弾かない", p)
 		}
 	}
-	if err := s.Add("a", 8766); err != nil {
+	if err := s.Add("a", 8766, ""); err != nil {
 		t.Fatal(err)
 	}
-	if s.Add("a", 8766) == nil {
+	if s.Add("a", 8766, "") == nil {
 		t.Error("重複を弾かない")
 	}
-	s.Add("a", 3000)
-	s.Add("b", 22)
+	s.Add("a", 3000, "")
+	s.Add("b", 22, "")
 	s.Set("a", 8766, true)
 	s.Remove("a", 3000)
 
@@ -44,9 +44,9 @@ func TestStore(t *testing.T) {
 
 func TestSamePort(t *testing.T) {
 	s, _ := store.Load(filepath.Join(t.TempDir(), "tunnels.json"))
-	s.Add("a", 8766)
-	s.Add("b", 8766)
-	s.Add("c", 3000)
+	s.Add("a", 8766, "")
+	s.Add("b", 8766, "")
+	s.Add("c", 3000, "")
 	s.Set("a", 8766, true)
 	s.Set("c", 3000, true)
 	offs, err := s.Set("b", 8766, true)

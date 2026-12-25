@@ -59,6 +59,7 @@ func (a *App) tunnelView() {
 			ui.For(a.list, key, a.row)
 		})
 		ui.Divider()
+		ui.TextInput(a.name).Placeholder("ニックネーム（任意）").OnSubmit(a.submit).Label("ニックネーム")
 		ui.Row().Style(row).Children(func() {
 			a.hostField(a.host, "ホスト", a.submit)
 			ui.TextInput(a.port).Placeholder("ポート").OnSubmit(a.submit).Label("ポート").Style(port)
@@ -75,7 +76,15 @@ func (a *App) tunnelView() {
 }
 
 func key(t store.Tunnel) string {
-	return fmt.Sprintf("%s:%d:%v", t.Host, t.Port, t.On)
+	return fmt.Sprintf("%s:%d:%v:%s", t.Host, t.Port, t.On, t.Name)
+}
+
+// [[SPEC-6]]
+func (a *App) detail(t store.Tunnel) string {
+	if t.Name == "" {
+		return a.status(t)
+	}
+	return a.status(t) + "・" + t.Name
 }
 
 func (a *App) row(t store.Tunnel) {
@@ -89,7 +98,7 @@ func (a *App) row(t store.Tunnel) {
 	ui.Row().Style(row).Children(func() {
 		ui.Column().Style(grow).Children(func() {
 			ui.Text(name)
-			ui.Text(func() string { return a.status(t) }).Style(muted)
+			ui.Text(func() string { return a.detail(t) }).Style(muted)
 		})
 		ui.Show(func() bool { return a.status(t) == "接続中" }, func() {
 			url := fmt.Sprintf("http://localhost:%d", t.Port)

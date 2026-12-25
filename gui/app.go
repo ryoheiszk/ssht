@@ -30,6 +30,7 @@ type App struct {
 	known   *ui.Signal[[]string]
 	host    *ui.Signal[string]
 	port    *ui.Signal[string]
+	name    *ui.Signal[string]
 	editing *ui.Signal[*store.Tunnel]
 	msg     *ui.Signal[string]
 	auto    *ui.Signal[bool]
@@ -47,6 +48,7 @@ func New(st *store.Store, t *tunnel.Manager, m *scp.Manager, login Login, hosts 
 		known:   ui.NewSignalFunc(hosts(), nil),
 		host:    ui.NewSignal(""),
 		port:    ui.NewSignal(""),
+		name:    ui.NewSignal(""),
 		editing: ui.NewSignal[*store.Tunnel](nil),
 		msg:     ui.NewSignal(""),
 		auto:    ui.NewSignal(login.Enabled()),

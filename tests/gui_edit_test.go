@@ -13,16 +13,16 @@ import (
 
 func TestEdit(t *testing.T) {
 	st, _ := store.Load(t.TempDir() + "/t.json")
-	st.Add("d00", 1)
-	st.Add("p01", 2)
-	fails := func(h string, p int, th string, tp int) bool { _, err := st.Edit(h, p, th, tp); return err != nil }
+	st.Add("d00", 1, "")
+	st.Add("p01", 2, "")
+	fails := func(h string, p int, th string, tp int) bool { _, err := st.Edit(h, p, th, tp, ""); return err != nil }
 	if !fails("d00", 1, "p01", 2) || !fails("d00", 1, "d00", 0) || !fails("zzz", 1, "d00", 3) {
 		t.Fatal("重複・不正なポート・無い行を弾かない")
 	}
-	if _, err := st.Edit("d00", 1, "d00", 1); err != nil {
+	if _, err := st.Edit("d00", 1, "d00", 1, ""); err != nil {
 		t.Fatalf("変えずに適用できない: %v", err)
 	}
-	if prev, err := st.Edit("d00", 1, "d00-old", 3); err != nil || prev.Host != "d00" || prev.Port != 1 {
+	if prev, err := st.Edit("d00", 1, "d00-old", 3, ""); err != nil || prev.Host != "d00" || prev.Port != 1 {
 		t.Fatalf("前の行を返さない: %+v %v", prev, err)
 	}
 	want := []store.Tunnel{{Host: "d00-old", Port: 3}, {Host: "p01", Port: 2}}

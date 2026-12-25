@@ -26,6 +26,7 @@ type fixture struct {
 	t     *testing.T
 	path  string
 	st    *store.Store
+	sp    *spawns
 	m     *tunnel.Manager
 	d     *scp.Manager
 	login *fakeLogin
@@ -37,7 +38,8 @@ type fixture struct {
 func newFixture(t *testing.T) *fixture {
 	f := &fixture{t: t, path: filepath.Join(t.TempDir(), "tunnels.json"), login: &fakeLogin{}}
 	f.st, _ = store.Load(f.path)
-	f.m = tunnel.New((&spawns{}).cmd("sleep"), time.Hour, func() {})
+	f.sp = &spawns{}
+	f.m = tunnel.New(f.sp.cmd("sleep"), time.Hour, func() {})
 	t.Cleanup(f.m.StopAll)
 	f.d, _ = fakeScp(t)
 	a := gui.New(f.st, f.m, f.d, f.login, func() []string { return []string{"d00", "p01", "d00-old"} })
